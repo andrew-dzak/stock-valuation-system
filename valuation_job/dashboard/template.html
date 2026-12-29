@@ -42,6 +42,7 @@ h2 { font-size: 1.05rem; font-weight: 600; margin: 0; }
 .q-Watch { color: var(--warn); background: color-mix(in srgb, var(--warn) 10%, transparent); }
 .q-Caution { color: var(--bad); background: color-mix(in srgb, var(--bad) 10%, transparent); }
 .diag { margin: 2px 0 0; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.diag.near { color: var(--warn); }
 .diag b { color: var(--fg); font-weight: 600; }
 .pend { font-size: 11px; color: var(--warn); }
 .knife { font-size: 10px; font-weight: 700; padding: 0 5px; border-radius: 999px; color: var(--bad); border: 1px solid var(--bad); margin-left: 4px; }
@@ -308,6 +309,12 @@ alerts.forEach(a => {
       diagP.append(el('span', null, ql.flags.slice(0, 2).join(', ') + (ql.flags.length > 2 ? ` +${ql.flags.length - 2}` : '')));
     }
   }
+  let swingP = null;
+  const ms = a.diagnostics && a.diagnostics.margin_swing;
+  if (ms) {
+    const sp = x => `${x >= 0 ? '+' : ''}${(x * 100).toFixed(0)}%`;
+    swingP = el('p', 'diag' + (ms.fragile ? ' near' : ''), `Margin 2 points lower / higher: Base ${sp(ms.low)} / ${sp(ms.high)}${ms.fragile ? ' (fragile)' : ''}`);
+  }
   let etfP = null;
   if (isEtf(a) && a.etf) {
     const bits = [];
@@ -325,7 +332,8 @@ alerts.forEach(a => {
   card.append(s2, v, el('div', 'foot', [a.list, 'close of ' + fmtDate(a.close_date), a.next_event].filter(Boolean).join(' · ')));
   if (etfP) v.after(etfP);
   if (diagP) (etfP || v).after(diagP);
-  if (xcP) (diagP || etfP || v).after(xcP);
+  if (swingP) (diagP || etfP || v).after(swingP);
+  if (xcP) (swingP || diagP || etfP || v).after(xcP);
   cards.append(card);
 });
 

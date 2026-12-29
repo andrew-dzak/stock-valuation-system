@@ -24,6 +24,8 @@ The shared engine is `builders/dcf_engine.py`. It writes an Excel workbook with 
 
 The workbook also has an end-of-projection price outlook, a **Reverse DCF** block (market-implied CAGR/scale and EBIT margin shift at Base assumptions), a **Quality & Value-Trap Scorecard** (net debt/EBITDA, interest coverage, Y1–3 FCF/EBITDA conversion, perp/exit spread, rating/flags), and three sensitivity tables: WACC vs terminal growth, revenue vs EBIT margin, and beta vs risk-free rate.
 
+- **Margin swing** (`margin_swing` in `builders/diagnostics.py`): how far the Base value moves when margins are 2 points lower or higher in every forecast year, shown on the dashboard cards and in the email. 20% or more is marked fragile. A warning only: it never changes values, triggers or alerts. Not shown when Base is 0 or rests on a wind-down floor.
+
 The peer comps are a **cross-check only**. They do not feed the DCF value; exit multiples are assumptions set in each case.
 
 `builders/market_inputs.py` holds `RF_USD` (10-year US Treasury) and `ERP`. The daily job updates `RF_USD` when the yield has moved more than 10bp.

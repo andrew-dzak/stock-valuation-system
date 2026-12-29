@@ -21,7 +21,7 @@ sys.path.insert(0, VJ)
 
 from cfg_common import case  # noqa: E402
 from dcf_engine import build  # noqa: E402
-from diagnostics import analyze_cfg, compute_model_risk, eval_dcf, solve_reverse_dcf  # noqa: E402
+from diagnostics import analyze_cfg, compute_model_risk, eval_dcf, margin_swing, solve_reverse_dcf  # noqa: E402
 import momentum  # noqa: E402
 
 
@@ -148,6 +148,24 @@ def test_model_risk_flags():
     assert any("Severe Bear" in f for f in q_w["flags"])
 
 
+def test_margin_swing():
+    cfg = _syn_cfg()
+    m = margin_swing(cfg)
+    base = eval_dcf(cfg)["px"]
+    assert m["low"] == round(eval_dcf(cfg, dm=-0.02)["px"] / base - 1, 3) < 0 < m["high"]
+    assert m["fragile"] is False and analyze_cfg(cfg)["margin_swing"] == m
+
+    # Thin margins (60% gross less 48% opex): the same 2 points move the value far more
+    thin = _syn_cfg()
+    thin["cases"]["BASE"]["v"][2] = [0.34] * 5
+    t = margin_swing(thin)
+    assert t["fragile"] is True and t["high"] > m["high"]
+
+    # Worth nothing at Base, or resting on a wind-down floor: a percentage would mislead
+    assert margin_swing(_syn_cfg(bridge=[("Debt", 90000.0, "d", True)])) is None
+    assert margin_swing(_syn_cfg(winddown=[("Floor", 50000.0, "n")])) is None
+
+
 def test_momentum_regimes_and_falling_knife(tmp_path):
     vj = tmp_path / "vj"
     (vj / "logs").mkdir(parents=True)
@@ -205,7 +223,8 @@ def test_compose_email_regime_and_diagnostics(tmp_path):
         "ticker": "AAA", "status": "OK", "bear": 60.0, "base": 120.0, "bull": 200.0, "price": 110.0,
         "model_date": today, "model_files": ["x.xlsx"], "source": "auto",
         "diagnostics": {"reverse_dcf": {"status": "ok", "implied_cagr": 0.08, "cagr_gap": -0.02},
-                        "quality": {"grade": "Strong", "flags": []}},
+                        "quality": {"grade": "Strong", "flags": []},
+                        "margin_swing": {"low": -0.31, "high": 0.29, "fragile": True}},
     }]}))
     r = subprocess.run([sys.executable, "-I", os.path.join(VJ, "compose_email.py")],
                        capture_output=True, text=True, env=dict(os.environ, VJ_DIR=str(tmp_path), VAL_TODAY=today))
@@ -213,4 +232,5 @@ def test_compose_email_regime_and_diagnostics(tmp_path):
     body = next((tmp_path / "outbox").glob("email_*.txt")).read_text()
     assert "Macro regime: bear_caution (0.88x trigger multiplier)" in body
     assert "mkt-implied 8.0% CAGR (-2.0pp)" in body
+    assert "margin -/+2pp: Base -31%/+29% (FRAGILE)" in body
     assert "quality Strong (no flags)" in body

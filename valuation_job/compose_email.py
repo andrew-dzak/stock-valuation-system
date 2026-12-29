@@ -215,6 +215,9 @@ def sec_refresh(d):
             mr = as_list(as_dict(diag.get("model_risk")).get("flags"))
             if mr:
                 bits.append("model risk: " + ", ".join(mr[:2]))
+            ms = as_dict(diag.get("margin_swing"))
+            if num(ms.get("low")) is not None and num(ms.get("high")) is not None:
+                bits.append(f"margin -/+2pp: Base {ms['low']:+.0%}/{ms['high']:+.0%}" + (" (FRAGILE)" if ms.get("fragile") else ""))
             if d.wl.get(t, {}).get("diagnostics_stale"):
                 bits.append("OUT OF DATE: " + str(as_dict(d.wl[t]["diagnostics_stale"]).get("reason")))
             if bits:

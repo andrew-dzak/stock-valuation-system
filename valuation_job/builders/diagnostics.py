@@ -521,6 +521,24 @@ def compute_model_risk(cfg):
     )
 
 
+MARGIN_SWING = 0.02   # 2 points of margin, applied to every forecast year
+FRAGILE_SWING = 0.20  # Base moves this much or more: shown as fragile
+
+
+def margin_swing(cfg):
+    """How far the Base value moves when margins are 2 points lower / higher, as fractions of Base. A warning only.
+
+    None when Base is zero or the value rests on a wind-down floor, where a percentage would mislead.
+    """
+    base = eval_dcf(cfg)["px"]
+    if base <= 0:
+        return None
+    low, high = (round(eval_dcf(cfg, dm=d)["px"] / base - 1.0, 3) for d in (-MARGIN_SWING, MARGIN_SWING))
+    if low == high == 0:
+        return None
+    return dict(low=low, high=high, fragile=round(max(abs(low), abs(high)), 2) >= FRAGILE_SWING)
+
+
 def method_id(cfg):
     """Fingerprint of structural valuation METHOD, not of company-specific thesis inputs.
 
@@ -542,5 +560,6 @@ def analyze_cfg(cfg):
     return {
         "reverse_dcf": solve_reverse_dcf(cfg, "BASE"),
         "model_risk": compute_model_risk(cfg),
+        "margin_swing": margin_swing(cfg),
         "method": method_id(cfg),
     }
