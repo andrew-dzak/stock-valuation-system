@@ -1,0 +1,4 @@
+{
+ "_about": "Stocks that get the chip-cycle check (cycle.py), for example \"XYZ\": {}. Optional per stock, in millions of the reporting currency and keyed by fiscal year end: `one_off` is taken out of operating profit, `revenue` fills a year the SEC data lacks. Example: \"XYZ\": {\"one_off\": {\"2020-12-31\": 100.0}, \"source\": \"annual report 2020\"}",
+ "stocks": {}
+}

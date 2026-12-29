@@ -134,6 +134,7 @@ fi
 
 # 6b. Diagnostics for everything refreshed today, whoever did it (Python, helper or Opus).
 step "reported results (old ones kept, see log)" python3 -I fundamentals.py
+step "chip-cycle history (old kept, see log)" python3 -I cycle.py
 step "diagnostics (see log for stale stocks)" python3 -I sync_diagnostics.py
 # Warnings for the email: cash counted twice, figures that differ from SEC/Yahoo data. Changes nothing.
 step "model input checks" python3 -I model_checks.py

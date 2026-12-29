@@ -24,6 +24,7 @@ The shared engine is `builders/dcf_engine.py`. It writes an Excel workbook with 
 
 The workbook also has an end-of-projection price outlook, a **Reverse DCF** block (market-implied CAGR/scale and EBIT margin shift at Base assumptions), a **Quality & Value-Trap Scorecard** (net debt/EBITDA, interest coverage, Y1–3 FCF/EBITDA conversion, perp/exit spread, rating/flags), and three sensitivity tables: WACC vs terminal growth, revenue vs EBIT margin, and beta vs risk-free rate.
 
+- **Chip-cycle check** (`cycle.py`), optional: list your chip stocks in `cycle_inputs.json`. It compares the Base case's last-year EBITDA margin with the median of up to 12 reported years, and revalues Base at that normal margin. 10 points or more above normal is marked high; under 6 years gives no verdict (non-US stocks without SEC filings usually have only 4). A warning only: it never changes values, triggers or alerts. A company whose business really changed also looks high. One-off gains, such as a merger break-up fee, belong in `one_off` with their source.
 - **Margin swing** (`margin_swing` in `builders/diagnostics.py`): how far the Base value moves when margins are 2 points lower or higher in every forecast year, shown on the dashboard cards and in the email. 20% or more is marked fragile. A warning only: it never changes values, triggers or alerts. Not shown when Base is 0 or rests on a wind-down floor.
 
 The peer comps are a **cross-check only**. They do not feed the DCF value; exit multiples are assumptions set in each case.

@@ -14,6 +14,7 @@ put market_inputs.py $V/builders/market_inputs.py
 put etf_configs.py $V/builders/etf_configs.py
 put model_checks.json $V/model_checks.json
 put model_edits.json $V/model_edits.json
+put cycle_inputs.json $V/cycle_inputs.json
 put fundamentals.json $V/fundamentals.json
 put reference.json $V/providers/reference.json
 put etfs.json $V/dashboard/etfs.json

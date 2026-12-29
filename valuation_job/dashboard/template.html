@@ -315,6 +315,14 @@ alerts.forEach(a => {
     const sp = x => `${x >= 0 ? '+' : ''}${(x * 100).toFixed(0)}%`;
     swingP = el('p', 'diag' + (ms.fragile ? ' near' : ''), `Margin 2 points lower / higher: Base ${sp(ms.low)} / ${sp(ms.high)}${ms.fragile ? ' (fragile)' : ''}`);
   }
+  let cycP = null;
+  const cy = a.diagnostics && a.diagnostics.cycle;
+  if (cy) {
+    const p0 = x => `${(x * 100).toFixed(0)}%`;
+    cycP = el('p', 'diag' + (cy.high ? ' near' : ''), cy.normal == null
+      ? `Chip cycle: not checked, only ${cy.years} years of results`
+      : `Chip cycle: Base assumes a ${p0(cy.model)} EBITDA margin; normal is ${p0(cy.normal)} (${cy.years} years, ${p0(cy.low)} to ${p0(cy.peak)})${cy.above_peak ? ', above every past year' : ''}. Base at a normal margin: ${money(cy.value_at_normal, a.currency)}`);
+  }
   let etfP = null;
   if (isEtf(a) && a.etf) {
     const bits = [];
@@ -333,7 +341,8 @@ alerts.forEach(a => {
   if (etfP) v.after(etfP);
   if (diagP) (etfP || v).after(diagP);
   if (swingP) (diagP || etfP || v).after(swingP);
-  if (xcP) (swingP || diagP || etfP || v).after(xcP);
+  if (cycP) (swingP || diagP || etfP || v).after(cycP);
+  if (xcP) (cycP || swingP || diagP || etfP || v).after(xcP);
   cards.append(card);
 });
 

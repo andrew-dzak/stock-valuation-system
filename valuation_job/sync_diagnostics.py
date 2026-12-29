@@ -16,6 +16,7 @@ import sys
 
 VJ = os.environ.get("VJ_DIR", os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [VJ, os.path.join(VJ, "builders")]
+import cycle  # noqa: E402
 from apply_results import _write_json, today  # noqa: E402
 from diagnostics import analyze_cfg, eval_dcf  # noqa: E402
 from quality import grade  # noqa: E402
@@ -32,8 +33,8 @@ def check(cfg, s):
     return ""
 
 
-def sync(wl, load_cfg, last_rows, day, fin=None):
-    """Update wl in place; fin is fundamentals.json. Returns (new history rows, {ticker: reason} for stale stocks)."""
+def sync(wl, load_cfg, last_rows, day, fin=None, hist=None):
+    """Update wl in place; fin is fundamentals.json, hist is cycle_history.json. Returns (new history rows, {ticker: reason} for stale stocks)."""
     rows, stale = [], {}
     reg = wl.get("regime") or {}
     for s in wl["stocks"]:
@@ -45,6 +46,8 @@ def sync(wl, load_cfg, last_rows, day, fin=None):
             cfg = dict(cfg, date=s["model_date"])  # value the model on its own date, not today's
             why = check(cfg, s)
             diag = None if why else analyze_cfg(cfg)
+            if diag and t in (hist or {}):
+                diag["cycle"] = cycle.check(cfg, hist[t]["years"])
         except Exception as e:
             why, diag = f"{type(e).__name__}: {e}", None
         qual = grade(((fin or {}).get(t) or {}).get("years"))  # reported results, so valid even if the model is stale
@@ -81,7 +84,8 @@ def main():
                 continue
     fp = os.path.join(VJ, "fundamentals.json")
     fin = json.load(open(fp)) if os.path.exists(fp) else {}
-    rows, stale = sync(wl, _load_cfg, last, today(), fin)
+    hist = json.load(open(cycle.HISTORY)) if os.path.exists(cycle.HISTORY) else {}
+    rows, stale = sync(wl, _load_cfg, last, today(), fin, hist)
     _write_json(wlp, wl)
     with open(hp, "a") as f:
         f.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in rows)

@@ -224,7 +224,8 @@ def test_compose_email_regime_and_diagnostics(tmp_path):
         "model_date": today, "model_files": ["x.xlsx"], "source": "auto",
         "diagnostics": {"reverse_dcf": {"status": "ok", "implied_cagr": 0.08, "cagr_gap": -0.02},
                         "quality": {"grade": "Strong", "flags": []},
-                        "margin_swing": {"low": -0.31, "high": 0.29, "fragile": True}},
+                        "margin_swing": {"low": -0.31, "high": 0.29, "fragile": True},
+                        "cycle": {"years": 9, "normal": 0.22, "model": 0.35, "value_at_normal": 61.5, "high": True}},
     }]}))
     r = subprocess.run([sys.executable, "-I", os.path.join(VJ, "compose_email.py")],
                        capture_output=True, text=True, env=dict(os.environ, VJ_DIR=str(tmp_path), VAL_TODAY=today))
@@ -233,4 +234,5 @@ def test_compose_email_regime_and_diagnostics(tmp_path):
     assert "Macro regime: bear_caution (0.88x trigger multiplier)" in body
     assert "mkt-implied 8.0% CAGR (-2.0pp)" in body
     assert "margin -/+2pp: Base -31%/+29% (FRAGILE)" in body
+    assert "chip cycle: Base margin 35% vs normal 22%, value at normal 61.50 (HIGH)" in body
     assert "quality Strong (no flags)" in body

@@ -32,7 +32,7 @@ elif name == "apply_results.py" and a[0] == "run":
 def box(tmp_path):
     j = tmp_path / "vj"; (j / "logs").mkdir(parents=True); (j / "dashboard").mkdir(); (j / "outbox").mkdir()
     shutil.copy(SCRIPT, j / "run_job.sh")
-    for n in ("precheck.py", "auto_refresh.py", "apply_results.py", "daily_crosscheck.py", "compose_email.py", "sync_diagnostics.py", "fundamentals.py", "model_checks.py", "forecast_checks.py", "dashboard/build_page.py"):
+    for n in ("precheck.py", "auto_refresh.py", "apply_results.py", "daily_crosscheck.py", "compose_email.py", "sync_diagnostics.py", "fundamentals.py", "cycle.py", "model_checks.py", "forecast_checks.py", "dashboard/build_page.py"):
         (j / n).write_text(STUB_PY)
     for n in ("run_sonnet.sh", "move_alerts.sh"):
         (j / n).write_text('#!/bin/bash\necho "$(basename $0) $*" >> calls.log\n'); (j / n).chmod(0o755)

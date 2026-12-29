@@ -77,6 +77,7 @@ To run it every weekday:
 | `builders/market_inputs.py` | Treasury yield and equity risk premium, used by every model |
 | `builders/cfg_<ticker>.py` | All inputs and assumptions for one stock |
 | `builders/etf_configs.py` | Optional ETF models |
+| `cycle_inputs.json` | Optional: chip stocks that get a warning when Base assumes boom-time margins |
 
 Price alerts by email are separate cloud routines, one per stock. See `valuation_job/ALERTS.md`, or ask Claude to create one.
 

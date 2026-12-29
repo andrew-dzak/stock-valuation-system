@@ -3,6 +3,8 @@ valuation_job/watchlist.json
 valuation_job/config.env
 valuation_job/model_checks.json
 valuation_job/model_edits.json
+valuation_job/cycle_inputs.json
+valuation_job/cycle_history.json
 valuation_job/fundamentals.json
 valuation_job/builders/market_inputs.py
 valuation_job/builders/etf_configs.py

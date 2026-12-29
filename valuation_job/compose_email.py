@@ -218,6 +218,10 @@ def sec_refresh(d):
             ms = as_dict(diag.get("margin_swing"))
             if num(ms.get("low")) is not None and num(ms.get("high")) is not None:
                 bits.append(f"margin -/+2pp: Base {ms['low']:+.0%}/{ms['high']:+.0%}" + (" (FRAGILE)" if ms.get("fragile") else ""))
+            cy = as_dict(diag.get("cycle"))
+            if num(cy.get("normal")) is not None:
+                bits.append(f"chip cycle: Base margin {cy['model']:.0%} vs normal {cy['normal']:.0%}, value at normal {f2(cy['value_at_normal'])}"
+                            + (" (HIGH)" if cy.get("high") else ""))
             if d.wl.get(t, {}).get("diagnostics_stale"):
                 bits.append("OUT OF DATE: " + str(as_dict(d.wl[t]["diagnostics_stale"]).get("reason")))
             if bits:

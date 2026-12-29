@@ -15,7 +15,7 @@ The person using this may not be a programmer. Explain in plain words, and never
 4. Build: `python3 run_all.py <TICKER>`. All must hold: both files recalculate with 0 errors, the three sensitivity centers equal Base, Bear <= Base <= Bull, nothing negative.
 5. Show the person the Bear/Base/Bull values, the 3-5 assumptions that matter most and what the current price implies (reverse DCF). Let them agree or change them.
 6. Agree an alert rule, for example 0.85 x Base. Then add the entry to `watchlist.json` (fields and example in `valuation_job/README.md`). Copy the file to `watchlist.json.bak_<date>` first.
-7. List temporary cash lines in `model_checks.json`. Run `python3 -m pytest -q tests` and `python3 sync_diagnostics.py` from `valuation_job`.
+7. List temporary cash lines in `model_checks.json`. For a chip stock, add the ticker to `cycle_inputs.json` and run `python3 cycle.py`; look for one-off gains in past years. Run `python3 -m pytest -q tests` and `python3 sync_diagnostics.py` from `valuation_job`.
 8. Offer to create the email alert (`valuation_job/ALERTS.md`) and to rebuild the dashboard.
 
 ## Rules
