@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PermissionRequest": [
+      {
+        "matcher": "RemoteTrigger",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"$VJ_DIR/hooks/approve_trigger_update.py\"",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}

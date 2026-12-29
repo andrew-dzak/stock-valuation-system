@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stock alerts</title>
+<meta name="claude:search" content="Stock alert dashboard: price against email-alert trigger for a watchlist, with bear, base and bull values per share. Tabs for all, stocks, top 5 quality stocks by upside, tagged groups, ETFs and model performance. Cards with price charts, a valuation table and a scorecard.">
+<style>
+/* Layout: summary line, then one card per alert sorted by distance to trigger, then a details table. */
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --fg: #1c2230; --muted: #5f6878; --line: #dfe3ea;
+  --accent: #2f6fd6; --ref: #8a93a3; --band: #d7dce5;
+  --bad: #c2362b; --warn: #a86400; --good: #1b7f5a;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --serif: Georgia, "Times New Roman", serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #12151b; --panel: #1a1f27; --fg: #e6e9ef; --muted: #9aa3b2; --line: #2c333f;
+    --accent: #6ea2f5; --ref: #7d8696; --band: #343c49; --bad: #f07a6f; --warn: #e3a64a; --good: #4cc99b; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45 var(--sans); }
+.page { max-width: 1200px; margin: 0 auto; padding: 32px max(16px, env(safe-area-inset-left)); display: flex; flex-direction: column; gap: 32px; }
+h1 { font: 400 2rem/1.15 var(--serif); margin: 0; }
+.takeaway { margin: 4px 0 0; color: var(--muted); font-size: 1rem; max-width: 65ch; }
+.stamp { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+h2 { font-size: 1.05rem; font-weight: 600; margin: 0; }
+.note { margin: 4px 0 12px; color: var(--muted); font-size: 12px; }
+.xc { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+.xc.near { color: var(--warn); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 12px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.tk { font-size: 1.05rem; font-weight: 600; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.name { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pill { font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+.tag-pill { font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 999px; color: var(--good); background: color-mix(in srgb, var(--good) 12%, transparent); border: 1px solid color-mix(in srgb, var(--good) 45%, transparent); white-space: nowrap; }
+.regime-pill { display: inline-block; margin-top: 6px; font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 999px; color: var(--warn); background: color-mix(in srgb, var(--warn) 12%, transparent); border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent); }
+.q-badge { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; white-space: nowrap; border: 1px solid currentColor; }
+.q-Strong { color: var(--good); background: color-mix(in srgb, var(--good) 10%, transparent); }
+.q-Watch { color: var(--warn); background: color-mix(in srgb, var(--warn) 10%, transparent); }
+.q-Caution { color: var(--bad); background: color-mix(in srgb, var(--bad) 10%, transparent); }
+.diag { margin: 2px 0 0; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.diag b { color: var(--fg); font-weight: 600; }
+.pend { font-size: 11px; color: var(--warn); }
+.knife { font-size: 10px; font-weight: 700; padding: 0 5px; border-radius: 999px; color: var(--bad); border: 1px solid var(--bad); margin-left: 4px; }
+.tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--line); padding-bottom: 10px; flex-wrap: wrap; }
+.tab { font: inherit; font-size: 13px; font-weight: 600; padding: 6px 14px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: var(--muted); cursor: pointer; }
+.tab:hover { color: var(--fg); background: var(--panel); border-color: var(--line); }
+.tab.active { color: var(--accent); background: var(--panel); border-color: var(--accent); }
+.tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.etf-pill { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); white-space: nowrap; }
+.etf-meta { margin: 2px 0 0; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.etf-meta b { color: var(--good); font-weight: 600; }
+.card.tagged:not(.risky) { box-shadow: inset 4px 0 0 var(--good); border-color: color-mix(in srgb, var(--good) 40%, var(--line)); }
+.hit { color: var(--bad); } .near { color: var(--warn); } .far { color: var(--muted); }
+.figs { display: flex; gap: 20px; align-items: flex-end; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+.fig { display: flex; flex-direction: column; }
+.lbl { color: var(--muted); font-size: 12px; }
+.big { font: 400 1.6rem/1.1 var(--serif); }
+.spark { position: relative; }
+svg { display: block; width: 100%; }
+.vals { display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.foot { color: var(--muted); font-size: 12px; }
+.card.risky { border-color: var(--bad); box-shadow: inset 4px 0 0 var(--bad); }
+.risk { margin: 0; color: var(--bad); font-size: 12px; }
+.risk b { font-weight: 600; }
+tr.risky td:first-child { color: var(--bad); font-weight: 600; }
+.tip { position: absolute; top: -2.6rem; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 2px 8px rgb(0 0 0 / .15); padding: 3px 8px; font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tip .d { color: var(--muted); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 12px; margin: 12px 0; }
+.tile { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; display: flex; flex-direction: column; gap: 2px; }
+#perf .tablebox { margin-top: 12px; } #perf h3 { font-size: 14px; margin: 6px 0; } #perf svg text { fill: var(--muted); font-size: 12px; } #perf svg .halo { paint-order: stroke; stroke: var(--panel); stroke-width: 4px; stroke-linejoin: round; } #perf svg .dot { fill: var(--accent); stroke: var(--panel); stroke-width: 2; } #perf svg .dot:focus-visible, #perf svg .dot:hover { stroke: var(--fg); outline: none; }
+.tablebox { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 16px; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+th { color: var(--muted); font-weight: 600; }
+.num { text-align: right; }
+.up { color: var(--good); font-weight: 600; }
+#top-note { margin-top: 8px; max-width: 90ch; }
+#allow { font: inherit; font-size: 13px; padding: 4px 12px; border-radius: 6px; border: 1px solid var(--accent); background: var(--panel); color: var(--accent); cursor: pointer; }
+#allow:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 40rem) { .opt { display: none; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>Stock alerts</h1>
+    <p class="takeaway" id="takeaway"></p>
+    <p id="regimebox" hidden><span class="regime-pill" id="regime"></span></p>
+    <p class="stamp" id="stamp"></p>
+    <p class="stamp" id="live" hidden></p>
+    <p id="allowbox" hidden><button type="button" id="allow">Load live data from Google Drive</button></p>
+  </header>
+  <nav class="tabs" id="tabs" aria-label="Asset type tabs"></nav>
+  <section id="perf" hidden>
+    <h2>Performance: was the model right?</h2>
+    <p class="note" id="perf-note"></p>
+    <nav class="tabs" id="perf-sets" aria-label="Prediction sets"></nav>
+    <div class="tiles" id="perf-tiles"></div>
+    <div class="tablebox" id="perf-plotbox"><h3 id="perf-plot-title"></h3><p class="note">Each dot is one holding. If the model works, dots rise from bottom left to top right.</p><div class="spark" id="perf-plot"></div></div>
+    <div class="tablebox"><table>
+      <thead><tr><th>Ticker</th><th class="opt">Name</th><th class="opt">Frozen</th><th class="num">Upside then</th><th class="num">Return</th><th class="num">vs S&amp;P 500</th><th class="num opt">vs sector</th><th>Result</th></tr></thead>
+      <tbody id="perf-rows"></tbody></table></div>
+    <div class="tablebox"><h3>Sales forecasts vs reported sales</h3><div id="perf-fc"></div></div>
+    <div class="tablebox"><h3>Alerts reached</h3><div id="perf-al"></div></div>
+  </section>
+  <section id="top" hidden>
+    <h2>Top 5 quality stocks by upside</h2>
+    <p class="note">Watchlist stocks with a Strong quality grade, ranked by how far the last close is below Base value. The ranking is worked out again whenever prices or valuations change.</p>
+    <div class="tablebox"><table>
+      <thead><tr><th>#</th><th>Stock</th><th class="num">Price</th><th class="num">Base value</th><th class="num">Upside (our model)</th><th class="num">Upside (other methods)</th><th class="num">Bear case</th><th class="num">Close of</th></tr></thead>
+      <tbody id="top-rows"></tbody></table></div>
+    <p class="note" id="top-note">Other methods is the cross-check with dividend and peer-multiple models: orange means it shows less than half of our upside, – means there is none for that stock. Bear case is the gain or loss if the price moved to Bear value. Upside is an estimate of value, not a forecast or advice.</p>
+  </section>
+  <section id="sec-cards">
+    <h2 id="section-title">Price vs trigger</h2>
+    <p class="note">Sorted by how far each price must fall to trigger its email alert. Charts show the last 3 months of daily closes; the dashed line is the trigger. The bar underneath runs from bear to bull value, with a tick at base. Cards with a red edge are high-risk holdings; the red note says why. Cards with a green edge carry a watchlist tag and also have their own tab.</p>
+    <div class="grid" id="cards"></div>
+  </section>
+  <section id="sec-table">
+    <h2>Valuations and rules</h2>
+    <p class="note">Bear, base and bull values per share come from your DCF models. The trigger rule says how the weekday job sets each trigger; one-off alerts are not refreshed by it. <b>Other methods</b> is the base value from a monthly cross-check (dividend/total-payout model and peer multiples) for the stocks where those fit; the % is its gap to the DCF base, in orange when above 20%. Cross-checks never move triggers.</p>
+    <div class="tablebox">
+      <table>
+        <thead><tr><th>Ticker</th><th class="opt">Name</th><th>List</th><th class="num">Close</th><th class="num">Trigger</th><th class="num opt">Bear</th><th class="num">Base</th><th class="num opt">Bull</th><th class="num opt">Mkt CAGR</th><th class="opt">Quality</th><th class="num opt">Base Δ</th><th class="num">Other methods</th><th class="opt">Trigger rule</th><th class="opt">Next event</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+<script>
+const DATA = /*DATA*/null;
+const NS = 'http://www.w3.org/2000/svg';
+const moneyDp = (v, cur) => cur === 'JPY' ? 0 : (v !== 0 && Math.abs(v) < 1 ? 4 : 2);  // sub-$1 prices need 4 dp
+const money = (v, cur) => new Intl.NumberFormat('en', { style: 'currency', currency: cur,
+  minimumFractionDigits: moneyDp(v, cur), maximumFractionDigits: moneyDp(v, cur) }).format(v);
+const pct = v => (v * 100).toFixed(1) + '%';
+const fmtDate = s => new Date(s + 'T00:00:00Z').toLocaleDateString('en', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const svgEl = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+const lin = (d0, d1, r0, r1) => v => d1 === d0 ? (r0 + r1) / 2 : r0 + (v - d0) / (d1 - d0) * (r1 - r0);
+
+// Top 5 quality tab: watchlist stocks graded Strong with the most upside to Base, ranked again on every render.
+const TOP_N = 5;
+function topPicks(alerts) {
+  return alerts.filter(a => a.asset_type === 'stock' && a.close > 0 && a.base > a.close && a.diagnostics && a.diagnostics.quality && a.diagnostics.quality.grade === 'Strong')
+    .map(a => ({ ...a, up: a.base / a.close - 1, down: a.bear / a.close - 1, other: a.xc && a.xc.status === 'OK' ? a.xc.base / a.close - 1 : null }))
+    .sort((a, b) => b.up - a.up).slice(0, TOP_N);
+}
+let activeTab = 'all';
+let perfSet = '';
+function render(DATA) {
+const isEtf = a => a.asset_type === 'etf' || a.list === 'ETF';
+const allAlerts = DATA.alerts.map(a => ({ ...a, gap: 1 - a.trigger / a.close }));
+allAlerts.sort((a, b) => a.gap - b.gap);
+const stockCount = allAlerts.filter(a => !isEtf(a)).length;
+const etfCount = allAlerts.filter(isEtf).length;
+// Every watchlist tag gets its own tab.
+const tagNames = [...new Set(allAlerts.map(a => a.tag).filter(Boolean))].sort();
+const tabTag = activeTab.startsWith('tag:') ? activeTab.slice(4) : '';
+if (tabTag && !tagNames.includes(tabTag)) { activeTab = 'all'; return render(DATA); }
+const inTab = a => tabTag ? a.tag === tabTag : activeTab === 'etfs' ? isEtf(a) : activeTab === 'stocks' ? !isEtf(a) : true;
+const tabBox = document.getElementById('tabs');
+tabBox.replaceChildren();
+[['all', `All (${allAlerts.length})`], ['stocks', `Stocks (${stockCount})`], ['top', 'Top 5 quality'], ...tagNames.map(t => ['tag:' + t, `${t} (${allAlerts.filter(a => a.tag === t).length})`]), ['etfs', `ETFs (${etfCount})`], ...(DATA.performance ? [['performance', 'Performance']] : [])].forEach(([val, lab]) => {
+  const b = el('button', 'tab' + (activeTab === val ? ' active' : ''), lab);
+  b.type = 'button';
+  b.setAttribute('aria-pressed', activeTab === val ? 'true' : 'false');
+  b.addEventListener('click', () => { activeTab = val; render(DATA); });
+  tabBox.append(b);
+});
+const perfOn = activeTab === 'performance' && !!DATA.performance;
+document.getElementById('perf').hidden = !perfOn;
+const topOn = activeTab === 'top';
+document.getElementById('top').hidden = !topOn;
+document.getElementById('sec-cards').hidden = document.getElementById('sec-table').hidden = perfOn || topOn;
+const alerts = allAlerts.filter(inTab);
+const hist = {};
+DATA.history.forEach(r => (hist[r.ticker] ||= []).push(r));
+
+const hit = alerts.filter(a => a.gap <= 0);
+const n = alerts[0];
+const scopeLabel = activeTab === 'etfs' ? 'ETFs' : tabTag ? `${tabTag} stocks` : activeTab === 'stocks' ? 'stocks' : 'alerts';
+document.getElementById('takeaway').textContent = !alerts.length
+  ? `No ${scopeLabel} in this view.`
+  : hit.length
+  ? `${hit.length} of ${alerts.length} ${scopeLabel} are at or below their trigger: ${hit.map(a => a.ticker).join(', ')}.`
+  : `None of your ${alerts.length} ${scopeLabel} has triggered. Closest is ${n.ticker}, which would need to fall ${pct(n.gap)}.`;
+document.getElementById('section-title').textContent = activeTab === 'etfs' ? 'ETFs — Price vs trigger & intrinsic value' : tabTag ? `${tabTag} — Price vs trigger` : 'Price vs trigger';
+document.getElementById('stamp').textContent = `Built ${new Date(DATA.built_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })} by the weekday valuation job. Prices: Yahoo Finance daily closes.`;
+const regBox = document.getElementById('regimebox'), regEl = document.getElementById('regime');
+if (DATA.regime && DATA.regime.name) {
+  const m = DATA.regime.trigger_multiplier != null ? Number(DATA.regime.trigger_multiplier).toFixed(2) : '1.00';
+  regEl.textContent = `Regime: ${DATA.regime.name} (${m}× triggers) · Clean ERP 5.5%`;
+  regBox.hidden = false;
+} else {
+  regBox.hidden = true;
+}
+
+const fmtRev = rd => {
+  if (!rd) return '';
+  if (rd.implied_cagr != null) return `${(rd.implied_cagr * 100).toFixed(1)}%`;
+  if (rd.implied_rev_scale != null) return `${rd.implied_rev_scale.toFixed(2)}×`;
+  return rd.status === 'at_floor' ? 'floor' : rd.status === 'above_range' ? '>range' : 'NM';
+};
+const fmtMom = m => {
+  if (!m || m.status !== 'ok' || m.base_chg_pct == null) return '';
+  const sign = m.base_chg_pct >= 0 ? '+' : '';
+  return `${sign}${(m.base_chg_pct * 100).toFixed(1)}%`;
+};
+
+
+const cards = document.getElementById('cards'); cards.replaceChildren();
+alerts.forEach(a => {
+  const clsCard = 'card' + (a.risk ? ' risky' : '') + (a.tag ? ' tagged' : '');
+  const card = el('article', clsCard);
+  const top = el('div', 'top'); const nm = el('div'); nm.style.minWidth = '0';
+  const tkEl = el('div', 'tk', a.ticker);
+  if (isEtf(a)) tkEl.append(el('span', 'etf-pill', (a.etf && a.etf.region) ? `ETF · ${a.etf.region}` : 'ETF'));
+  if (a.tag) tkEl.append(el('span', 'tag-pill', a.tag));
+  const ql = a.diagnostics && a.diagnostics.quality;
+  if (ql && ql.grade) tkEl.append(el('span', 'q-badge q-' + ql.grade, ql.grade));
+  nm.append(tkEl, el('div', 'name', a.name));
+  const cls = a.gap <= 0 ? 'hit' : a.gap < 0.10 ? 'near' : 'far';
+  top.append(nm, el('span', 'pill ' + cls, a.gap <= 0 ? 'Triggered' : a.gap < 0.10 ? 'Within 10%' : 'Waiting'));
+  const figs = el('div', 'figs');
+  const fig = (l, v, c) => { const f = el('div', 'fig'); f.append(el('span', 'lbl', l), el('span', c, v)); return f; };
+  const trigFig = fig('Trigger', money(a.trigger, a.currency));
+  if (a.pending_trigger != null) trigFig.append(el('span', 'pend', `pending ${money(a.pending_trigger, a.currency)}`));
+  const fall = fig('Fall needed', a.gap <= 0 ? 'None' : pct(a.gap), cls === 'far' ? '' : cls);
+  figs.append(fig('Last close', money(a.close, a.currency), 'big'), trigFig, fall);
+  card.append(top);
+  if (a.risk) { const r = el('p', 'risk'); r.append(el('b', null, 'High risk: '), a.risk); card.append(r); }
+  card.append(figs);
+
+  // sparkline with trigger line
+  const pts = hist[a.ticker] || [];
+  const W = 300, H = 64, ys = pts.map(p => p.close).concat(a.trigger);
+  const lo = Math.min(...ys), hi = Math.max(...ys), pad = (hi - lo) * 0.08 || 1;
+  const x = lin(0, pts.length - 1, 2, W - 6), y = lin(lo - pad, hi + pad, H - 4, 4);
+  const box = el('div', 'spark'); const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, height: H, preserveAspectRatio: 'none' });
+  const line = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.close).toFixed(1)}`).join('');
+  svg.append(
+    svgEl('path', { d: `${line}L${x(pts.length - 1)},${H}L${x(0)},${H}Z`, fill: 'var(--accent)', 'fill-opacity': .1 }),
+    svgEl('line', { x1: 2, x2: W - 6, y1: y(a.trigger), y2: y(a.trigger), stroke: 'var(--ref)', 'stroke-dasharray': '4 3', 'vector-effect': 'non-scaling-stroke' }),
+    svgEl('path', { d: line, fill: 'none', stroke: 'var(--accent)', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', 'vector-effect': 'non-scaling-stroke' }));
+  const tip = el('div', 'tip'); tip.hidden = true;
+  box.append(svg, tip);
+  svg.addEventListener('pointermove', ev => {
+    const r = svg.getBoundingClientRect(); const fx = (ev.clientX - r.left) / r.width * W;
+    const i = Math.max(0, Math.min(pts.length - 1, Math.round((fx - 2) / (W - 8) * (pts.length - 1)))); const p = pts[i];
+    tip.replaceChildren(el('div', 'd', fmtDate(p.date)), el('div', null, money(p.close, a.currency)));
+    tip.hidden = false; const px = x(i) / W * r.width;
+    tip.style.left = Math.min(Math.max(0, px - tip.offsetWidth / 2), r.width - tip.offsetWidth) + 'px';
+  });
+  svg.addEventListener('pointerleave', () => { tip.hidden = true; });
+  card.append(box);
+
+  // valuation strip
+  const vals = [a.bear, a.base, a.bull, a.trigger, a.close];
+  const sx = lin(Math.min(...vals), Math.max(...vals), 6, W - 6);
+  const s2 = svgEl('svg', { viewBox: `0 0 ${W} 28`, height: 28 });
+  s2.append(
+    svgEl('rect', { x: sx(a.bear), width: Math.max(2, sx(a.bull) - sx(a.bear)), y: 11, height: 6, rx: 3, fill: 'var(--band)' }),
+    svgEl('line', { x1: sx(a.base), x2: sx(a.base), y1: 7, y2: 21, stroke: 'var(--fg)', 'stroke-width': 2 }),
+    svgEl('line', { x1: sx(a.trigger), x2: sx(a.trigger), y1: 3, y2: 25, stroke: 'var(--ref)', 'stroke-width': 1.5, 'stroke-dasharray': '3 2' }),
+    svgEl('circle', { cx: sx(a.close), cy: 14, r: 5, fill: 'var(--accent)', stroke: 'var(--panel)', 'stroke-width': 1.5 }));
+  const v = el('div', 'vals');
+  [['Bear', a.bear], ['Base', a.base], ['Bull', a.bull]].forEach(([l, val]) => v.append(el('span', null, `${l} ${money(val, a.currency)}`)));
+  let xcP = null;
+  if (a.xc && a.xc.status === 'OK') {
+    const x = el('p', 'xc' + (a.xc.flag ? ' near' : ''));
+    x.textContent = `Other methods (${a.xc.methods.join(', ')}): ${money(a.xc.bear, a.currency)} / ${money(a.xc.base, a.currency)} / ${money(a.xc.bull, a.currency)}, `
+      + `${a.xc.gap >= 0 ? '+' : ''}${(a.xc.gap * 100).toFixed(0)}% vs DCF base${a.xc.flag ? ' (gap over 20%)' : ''}. Cross-check of ${fmtDate(a.xc.date)}.`;
+    xcP = x;
+  }
+  let diagP = null;
+  const rd = a.diagnostics && a.diagnostics.reverse_dcf;
+  const parts = [];
+  if (rd) {
+    if (rd.implied_cagr != null) {
+      const gap = rd.cagr_gap != null ? ` (${rd.cagr_gap >= 0 ? '+' : ''}${(rd.cagr_gap * 100).toFixed(1)}pp)` : '';
+      const bc = rd.base_cagr != null ? `, Base ${(rd.base_cagr * 100).toFixed(1)}%` : '';
+      parts.push(`Mkt implies ${(rd.implied_cagr * 100).toFixed(1)}% CAGR${bc}${gap}`);
+    } else if (rd.implied_rev_scale != null) {
+      parts.push(`Mkt implies ${rd.implied_rev_scale.toFixed(2)}× Base rev`);
+    } else {
+      parts.push(`Mkt rev: ${fmtRev(rd)}`);
+    }
+  }
+  if (a.diag_stale) parts.push('Diagnostics out of date');
+  const momTxt = fmtMom(a.mom);
+  if (momTxt) {
+    const tag = a.mom.basis === 'prior_regime' ? `prior ${a.mom.span_days}d` : `${a.mom.span_days}d`;
+    const ed = a.mom.model_edits_excluded ? `, excl. ${a.mom.model_edits_excluded} model edit${a.mom.model_edits_excluded > 1 ? 's' : ''}` : '';
+    parts.push(`Base Δ ${momTxt} (${tag}${ed})`);
+  }
+  if (parts.length || (ql && ql.flags && ql.flags.length)) {
+    diagP = el('p', 'diag');
+    if (parts.length) diagP.append(parts.join(' · '));
+    if (a.mom && a.mom.falling_knife) diagP.append(el('span', 'knife', 'Falling knife'));
+    if (ql && ql.flags && ql.flags.length) {
+      if (parts.length) diagP.append(' · ');
+      diagP.append(el('span', null, ql.flags.slice(0, 2).join(', ') + (ql.flags.length > 2 ? ` +${ql.flags.length - 2}` : '')));
+    }
+  }
+  let etfP = null;
+  if (isEtf(a) && a.etf) {
+    const bits = [];
+    if (a.etf.discount_to_base != null) {
+      const d = a.etf.discount_to_base * 100;
+      bits.push(d > 0 ? `${d.toFixed(1)}% below Base` : `${Math.abs(d).toFixed(1)}% above Base`);
+    }
+    if (a.etf.fwd_pe != null) bits.push(`Fwd P/E ${a.etf.fwd_pe.toFixed(1)}×`);
+    if (a.etf.expense_ratio != null) bits.push(`ER ${(a.etf.expense_ratio * 100).toFixed(2)}%`);
+    if (a.etf.div_yield) bits.push(`Yld ${(a.etf.div_yield * 100).toFixed(2)}%`);
+    if (a.etf.aum_b != null) bits.push(`AUM $${a.etf.aum_b < 1 ? (a.etf.aum_b * 1000).toFixed(0) + 'M' : a.etf.aum_b.toFixed(1) + 'B'}`);
+    if (a.etf.no_alert) bits.push('No email alert set');
+    if (bits.length) { etfP = el('p', 'etf-meta', bits.join(' · ')); }
+  }
+  card.append(s2, v, el('div', 'foot', [a.list, 'close of ' + fmtDate(a.close_date), a.next_event].filter(Boolean).join(' · ')));
+  if (etfP) v.after(etfP);
+  if (diagP) (etfP || v).after(diagP);
+  if (xcP) (diagP || etfP || v).after(xcP);
+  cards.append(card);
+});
+
+function xcCell(a) {
+  if (!a.xc) return '';
+  if (a.xc.status !== 'OK') return 'failed';
+  return `${money(a.xc.base, a.currency)} (${a.xc.gap >= 0 ? '+' : ''}${(a.xc.gap * 100).toFixed(0)}%)`;
+}
+const tb = document.getElementById('rows'); tb.replaceChildren();
+const tableRows = DATA.alerts.filter(inTab);
+tableRows.forEach(a => {
+  const tr = el('tr', a.risk ? 'risky' : null);
+  if (a.risk) tr.title = 'High risk: ' + a.risk;
+  const ql = a.diagnostics && a.diagnostics.quality;
+  const rd = a.diagnostics && a.diagnostics.reverse_dcf;
+  const td0 = el('td', null, a.ticker);
+  if (a.tag) { td0.append(' ', el('span', 'tag-pill', a.tag)); }
+  tr.append(td0);
+  [[a.name, 'opt'], [a.list], [money(a.close, a.currency), 'num'],
+   [money(a.trigger, a.currency) + (a.pending_trigger != null ? ` → ${money(a.pending_trigger, a.currency)}` : ''), 'num'],
+   [money(a.bear, a.currency), 'num opt'], [money(a.base, a.currency), 'num'], [money(a.bull, a.currency), 'num opt'],
+   [fmtRev(rd), 'num opt'],
+   [ql ? ql.grade : '', 'opt' + (ql && ql.grade === 'Caution' ? ' hit' : ql && ql.grade === 'Watch' ? ' near' : '')],
+   [fmtMom(a.mom), 'num opt' + (a.mom && a.mom.falling_knife ? ' hit' : '')],
+   [xcCell(a), 'num' + (a.xc && a.xc.flag ? ' near' : '')],
+   [a.rule, 'opt'], [a.next_event, 'opt']].forEach(([t, c]) => tr.append(el('td', c, t)));
+  tb.append(tr);
+});
+  if (perfOn) renderPerf(DATA);
+  if (topOn) renderTop(DATA);
+}
+function renderTop(DATA) {
+  const picks = topPicks(DATA.alerts), $ = id => document.getElementById(id);
+  const sp = v => v == null ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v * 100).toFixed(0) + '%';
+  $('takeaway').textContent = picks.length ? `${picks[0].name} (${picks[0].ticker}) has the most upside of your Strong-rated stocks: ${sp(picks[0].up)} to Base.`
+    : 'No Strong-rated stock is below its Base value right now.';
+  $('top-rows').replaceChildren(...picks.map((a, i) => {
+    const tr = el('tr'), weak = a.other != null && a.other < a.up / 2;
+    [[i + 1], [`${a.name} (${a.ticker})`], [money(a.close, a.currency), 'num'], [money(a.base, a.currency), 'num'], [sp(a.up), 'num up'],
+     [sp(a.other), 'num' + (weak ? ' near' : '')], [sp(a.down), 'num'], [fmtDate(a.close_date), 'num']].forEach(([t, c]) => tr.append(el('td', c, t)));
+    return tr;
+  }));
+}
+// Few scored holdings say nothing about the model.
+const MIN_SCORED = 5;
+// Set to open on: the one clicked, else the current model's longest record, else the old model's. `sets` is newest first.
+function pickSet(sets, chosen) {
+  const enough = sets.filter(s => s.scored >= MIN_SCORED), now = enough.filter(s => sets[0].version === s.version);
+  return sets.find(s => s.version + '|' + s.month === chosen) || now[now.length - 1] || enough[enough.length - 1] || sets[0];
+}
+function verdict(s, P) {
+  if (!s.scored) return `These predictions are ${s.days} days old. Scores start after ${P.min_days} days.`;
+  if (s.scored < MIN_SCORED) return `Only ${s.scored} of these ${s.n} holdings ${s.scored === 1 ? 'has' : 'have'} a score so far: too few to judge the model.`;
+  const works = s.rank != null && s.rank >= 0.1 && s.cheap.n && s.expensive.n && s.cheap.mean > s.expensive.mean;
+  return `After ${s.days} days, ${works ? 'cheap-rated holdings are ahead of expensive-rated ones' : 'the model has not picked the winners'}.`
+    + (s.days < P.verdict_days ? ` Too early to judge: wait for at least ${Math.round(P.verdict_days / 30)} months.` : '');
+}
+// Every monthly set repeats the same companies, so show one set at a time.
+const setForecasts = (P, s) => P.forecasts.filter(f => f.version === s.version && f.frozen.slice(0, 7) === s.month);
+function renderPerf(DATA) {
+  const P = DATA.performance, $ = id => document.getElementById(id);
+  const sp = v => v == null ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v * 100).toFixed(1) + '%';
+  const isOld = s => s.version.startsWith('pre-');
+  const setKey = s => s.version + '|' + s.month;
+  const sets = P.summary.filter(s => s.n).sort((a, b) => a.from < b.from ? 1 : -1);
+  const cur = pickSet(sets, perfSet);
+  $('perf-sets').replaceChildren(...sets.map(s => {
+    const b = el('button', 'tab' + (s === cur ? ' active' : ''), `${isOld(s) ? 'Old model' : 'Current model'}, ${fmtDate(s.from)} (${s.n})`);
+    b.type = 'button'; b.setAttribute('aria-pressed', s === cur ? 'true' : 'false');
+    b.addEventListener('click', () => { perfSet = setKey(s); render(DATA); });
+    return b;
+  }));
+  $('takeaway').textContent = verdict(cur, P);
+  $('perf-note').textContent = `Predictions are frozen monthly and never changed; removed holdings stay in. Returns include dividends, in US dollars, compared with the S&P 500 over the same days. Updated ${fmtDate(P.updated)}.`;
+  const tile = (l, v, n) => { const d = el('div', 'tile'); d.append(el('span', 'lbl', l), el('span', 'big', v), el('span', 'lbl', n)); return d; };
+  const grp = g => g.n ? `${g.beat} of ${g.n} beat the S&P 500` : 'no scores yet';
+  const med = v => { const a = v.map(Math.abs).sort((x, y) => x - y), m = a.length >> 1; return a.length ? (a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2) : null; };
+  const fc = setForecasts(P, cur);
+  const errM = med(fc.map(f => f.error)), errS = med(fc.filter(f => f.simple_error != null).map(f => f.simple_error));
+  $('perf-tiles').replaceChildren(
+    tile('Rated cheap, vs S&P 500', sp(cur.cheap.mean), grp(cur.cheap)),
+    tile('Rated expensive, vs S&P 500', sp(cur.expensive.mean), grp(cur.expensive)),
+    tile('Ranking score (−1 to +1)', cur.rank == null ? '–' : cur.rank.toFixed(2).replace('-', '−'), cur.rank_pe != null ? `simple P/E ranking: ${cur.rank_pe.toFixed(2).replace('-', '−')}` : 'above 0 means the ranking works'),
+    tile('Typical sales forecast error', errM == null ? '–' : (errM * 100).toFixed(1) + '%', errM == null ? (isOld(cur) ? 'not saved for the old model' : 'waiting for annual results') : `last year's growth repeated: ${errS == null ? '–' : (errS * 100).toFixed(1) + '%'}`));
+  const rows = P.rows.filter(r => r.version === cur.version && r.date.slice(0, 7) === cur.month).sort((a, b) => b.upside - a.upside);
+  const pts = rows.filter(r => r.vs_spy != null && r.days >= P.min_days);
+  $('perf-plotbox').hidden = pts.length < 5;
+  $('perf-plot-title').textContent = 'Upside when frozen vs return since, against the S&P 500';
+  if (pts.length >= 5) {
+    const W = Math.max(300, Math.min(1130, $('perf-plotbox').clientWidth - 34)), H = 320, L = 48, R = 24, T = 12, B = 40;
+    const ext = k => { const v = pts.map(p => p[k]).concat(0), a = Math.min(...v), b = Math.max(...v), m = (b - a) * 0.08 || 0.01; return [a - m, b + m]; };
+    const xd = ext('upside'), yd = ext('vs_spy'), x = lin(...xd, L, W - R), y = lin(...yd, H - B, T);
+    const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, height: H, role: 'img', 'aria-label': 'Upside when frozen against return versus the S&P 500; the table below has the same figures' });
+    const txt = (s, a) => { const t = svgEl('text', a); t.textContent = s; svg.append(t); };
+    const ticks = ([a, b]) => { const st = [0.05, 0.1, 0.2, 0.5, 1, 2, 5].find(s => (b - a) / s <= 7) || 10, o = []; for (let i = Math.ceil(a / st); i * st <= b; i++) o.push(i * st); return o; };
+    const tl = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.round(Math.abs(v) * 100) + '%';
+    ticks(yd).forEach(v => { svg.append(svgEl('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: v === 0 ? 'var(--ref)' : 'var(--line)' })); txt(tl(v), { x: L - 6, y: y(v) + 4, 'text-anchor': 'end' }); });
+    ticks(xd).forEach(v => { if (v === 0) svg.append(svgEl('line', { x1: x(0), x2: x(0), y1: T, y2: H - B, stroke: 'var(--ref)' })); txt(tl(v), { x: x(v), y: H - B + 16, 'text-anchor': 'middle' }); });
+    txt('Upside to Base when frozen', { x: (L + W - R) / 2, y: H - 4, 'text-anchor': 'middle' });
+    const tip = el('div', 'tip'); tip.hidden = true;
+    const placed = [];
+    [...pts].sort((a, b) => Math.abs(b.vs_spy) - Math.abs(a.vs_spy)).forEach(p => {
+      const cx = x(p.upside), cy = y(p.vs_spy), right = cx < W - 70;
+      const c = svgEl('circle', { cx, cy, r: 6, class: 'dot', tabindex: 0, 'aria-label': `${p.ticker}: upside ${sp(p.upside)}, ${sp(p.vs_spy)} vs S&P 500` });
+      const show = () => { tip.textContent = `${p.ticker}: upside ${sp(p.upside)}, ${sp(p.vs_spy)} vs S&P 500`; tip.hidden = false; tip.style.top = Math.max(0, cy - 38) + 'px'; tip.style.left = Math.min(cx, W - 250) + 'px'; };
+      c.addEventListener('pointerenter', show); c.addEventListener('focus', show);
+      ['pointerleave', 'blur'].forEach(e => c.addEventListener(e, () => { tip.hidden = true; }));
+      svg.append(c);
+      const lx = right ? cx + 10 : cx - 10, box = [right ? lx : lx - 44, cy - 8, right ? lx + 44 : lx, cy + 8];
+      const clash = placed.some(q => box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1])
+        || pts.some(q => q !== p && x(q.upside) + 7 > box[0] && x(q.upside) - 7 < box[2] && y(q.vs_spy) + 7 > box[1] && y(q.vs_spy) - 7 < box[3]);
+      if (!clash) { placed.push(box); txt(p.ticker, { x: lx, y: cy + 4, 'text-anchor': right ? 'start' : 'end', class: 'halo' }); }
+    });
+    $('perf-plot').replaceChildren(svg, tip);
+  }
+  $('perf-rows').replaceChildren(...rows.map(r => {
+    const tr = el('tr'), ready = r.vs_spy != null && r.days >= P.min_days, ok = ready && (r.upside > 0) === (r.vs_spy > 0);
+    [[r.ticker], [r.name, 'opt'], [fmtDate(r.date), 'opt'], [sp(r.upside), 'num'], [sp(r.ret), 'num'], [sp(r.vs_spy), 'num'], [sp(r.vs_sector), 'num opt'],
+     [(ready ? (ok ? 'Right so far' : 'Wrong so far') : 'Too new') + (r.stale ? ' (no new prices)' : '')]].forEach(([t, c]) => tr.append(el('td', c || null, t)));
+    return tr;
+  }));
+  const table = (heads, body) => { const t = el('table'), h = el('tr'); heads.forEach((x, i) => h.append(el('th', i ? 'num' : null, x))); t.append(h); body.forEach(b => { const tr = el('tr'); b.forEach((x, i) => tr.append(el('td', i ? 'num' : null, x))); t.append(tr); }); return t; };
+  $('perf-fc').replaceChildren(fc.length ? table(['Ticker', 'Year ended', 'Forecast growth', 'Reported growth', 'Error'], fc.map(f => [f.ticker, f.end, sp(f.forecast), sp(f.actual), sp(f.error)]))
+    : el('p', 'note', isOld(cur) ? 'Sales forecasts were not saved for the old model.' : `Forecasts for ${P.forecasts_waiting} companies are frozen. The first checks come when companies report full-year results, mostly from late January.`));
+  $('perf-al').replaceChildren(P.alerts.length ? table(['Ticker', 'Date', 'Price', 'Return since', 'vs S&P 500'], P.alerts.map(a => [a.ticker, a.date, money(a.price, a.currency), sp(a.ret), sp(a.vs_spy)]))
+    : el('p', 'note', 'No live alert has been reached since tracking started on 26 December 2026.'));
+}
+render(DATA);
+// Live data: on claude.ai the page loads the newest upload from the owner's Google Drive folder
+// ("Stock alerts dashboard data"), written by the valuation job after every run. Elsewhere it shows the copy saved with it.
+const DRIVE = 'Google Drive';
+const FOLDER = '/*DRIVE_FOLDER_ID*/';
+const liveEl = document.getElementById('live'), allowBox = document.getElementById('allowbox');
+const say = t => { liveEl.textContent = t; liveEl.hidden = false; };
+function b64text(b64) { const bin = atob(b64); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new TextDecoder().decode(u); }
+function dataFrom(result) {
+  const tries = [];
+  for (const b of result.content || []) {
+    const r = b.resource || b;
+    if (typeof r.text === 'string') tries.push(r.text);
+    if (typeof r.blob === 'string') tries.push(() => b64text(r.blob));
+    if (typeof b.data === 'string') tries.push(() => b64text(b.data));
+  }
+  const p = result.payload;
+  if (p && typeof p.content === 'string') tries.push(p.content, () => b64text(p.content));
+  for (const t of tries) {
+    try { const d = JSON.parse(typeof t === 'function' ? t() : t); if (d && Array.isArray(d.alerts) && d.built_at) return d; } catch (e) { /* next */ }
+  }
+  return null;
+}
+let mcpNS = null;
+async function loadLive() {
+  allowBox.hidden = true;
+  say('Checking Google Drive for newer data…');
+  try {
+    const s = await mcpNS.callTool(DRIVE, 'search_files', { query: `parentId = '${FOLDER}' and title contains 'stock_alerts_data'`,
+      orderBy: 'modifiedTime desc', pageSize: 1, excludeContentSnippets: true }, { cache: false });
+    const f = s.payload && Array.isArray(s.payload.files) ? s.payload.files[0] : null;
+    if (!f) { say('No upload found in Google Drive yet. Showing the copy saved with this page.'); return; }
+    const d = await mcpNS.callTool(DRIVE, 'download_file_content', { fileId: f.id }, { cache: false });
+    const fresh = dataFrom(d);
+    if (!fresh) { say(`Found ${f.title} in Google Drive but could not read it. Showing the copy saved with this page.`); return; }
+    const newer = new Date(fresh.built_at) > new Date(DATA.built_at);
+    if (newer) render(fresh);
+    say(newer ? `Live data from Google Drive (${f.title}).` : `Google Drive has no newer data than this page (${f.title}).`);
+  } catch (e) {
+    const code = e && e.code;
+    if (code === 'server_not_connected') say('Google Drive is not connected. Add it in claude.ai Settings → Connectors to see live data. Showing the copy saved with this page.');
+    else if (code === 'needs_reauth') say('Google Drive needs reconnecting in claude.ai Settings → Connectors. Showing the copy saved with this page.');
+    else if (code === 'not_in_manifest' || code === 'approval_required' || code === 'consent_required') { say('Live data needs your permission to read the Google Drive folder. Showing the copy saved with this page.'); allowBox.hidden = false; }
+    else if (code === 'selection_required') say('Choose which Google Drive connector to use when claude.ai asks, then reload. Showing the copy saved with this page.');
+    else say(`Could not reach Google Drive (${code || 'error'}). Showing the copy saved with this page.`);
+  }
+}
+document.getElementById('allow').addEventListener('click', () => { if (mcpNS) loadLive(); });
+if (FOLDER && window.claude && typeof window.claude.use === 'function') {
+  window.claude.use('mcp').then(ns => { mcpNS = ns; if (ns) loadLive(); }).catch(() => {});
+}
+</script>
+</body>
+</html>

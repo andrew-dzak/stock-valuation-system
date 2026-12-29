@@ -1,0 +1,34 @@
+# ---- Yours: created by setup.sh or by the job, never committed, never touched by `git pull` ----
+valuation_job/watchlist.json
+valuation_job/config.env
+valuation_job/model_checks.json
+valuation_job/model_edits.json
+valuation_job/fundamentals.json
+valuation_job/builders/market_inputs.py
+valuation_job/builders/etf_configs.py
+valuation_job/builders/auto_inputs.json
+valuation_job/builders/cfg_*.py
+!valuation_job/builders/cfg_common.py
+!valuation_job/builders/cfg_demo.py
+valuation_job/providers/reference.json
+valuation_job/crosscheck/configs/
+valuation_job/dashboard/etfs.json
+valuation_job/dashboard/one_off_alerts.json
+valuation_job/dashboard/stock_alerts.html
+valuation_job/dashboard/out/
+valuation_job/logs/
+valuation_job/outbox/
+valuation_job/performance/
+valuation_job/forecasts/
+valuation_job/second_opinion/
+models/
+# ---- Scratch ----
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.bak*
+*.tmp
+*.lock
+*.xlsx
+.claude/settings.local.json

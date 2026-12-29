@@ -1,0 +1,12 @@
+{
+ "owner_email": "",
+ "last_weekly_run": "",
+ "last_full_refresh": "",
+ "regime": {
+  "name": "normal",
+  "trigger_multiplier": 1.0,
+  "epoch_date": "__TODAY__",
+  "note": "One macro caution setting. 1.00 = alerts exactly as each rule says; 0.90 = every alert 10% lower."
+ },
+ "stocks": []
+}

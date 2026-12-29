@@ -1,0 +1,3 @@
+{
+ "_about": "Settings for model_checks.py, per ticker. lines = temporary cash lines (exact bridge label): from = the balance sheet date it starts after, to = the last day it covers. kind 'bridge' = estimate up to the base year end, replaced by the next balance sheet; 'after year end' = payments after a year-end balance sheet that stays in the model until the next year end. Remove an entry when its line leaves the model. accepted = a known difference (model minus reported, millions) with its reason. converted = the company does not report in the model's currency. scale = model figures are in billions."
+}

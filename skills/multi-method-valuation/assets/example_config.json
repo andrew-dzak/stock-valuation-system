@@ -1,0 +1,298 @@
+{
+  "_comment": "ILLUSTRATIVE ONLY: a fictional company used to show every field. Replace all numbers and sources with real, sourced data.",
+  "company": "Northwind Holdings (fictional)",
+  "ticker": "NWH",
+  "date": "2026-01-15",
+  "currency": "USD",
+  "currency_symbol": "$",
+  "units": "millions",
+  "market": {
+    "price": 48.2,
+    "price_src": "Example: close 2026-01-14, exchange data",
+    "shares": 210.5,
+    "shares_src": "Example: 10-Q cover shares + RSUs (treasury stock method)",
+    "net_debt": 1850,
+    "net_debt_src": "Example: total debt 2,400 - cash 550, balance sheet 9/30",
+    "other_deductions": 120,
+    "other_deductions_src": "Example: noncontrolling interests, balance sheet 9/30"
+  },
+  "cost_of_equity": {
+    "rf": 0.043,
+    "rf_src": "Example: 10Y Treasury yield 2026-01-14",
+    "beta": 0.9,
+    "beta_src": "Example: 5Y monthly beta vs S&P 500",
+    "erp": 0.055,
+    "erp_src": "Assumption: 5.5% equity risk premium (midpoint of 5-6% range)",
+    "case_adjustment": {
+      "bear": 0.01,
+      "base": 0.0,
+      "bull": -0.005
+    },
+    "case_adjustment_src": "Assumption: +1.0pp bear / -0.5pp bull risk adjustment"
+  },
+  "ddm": {
+    "d0": 1.8,
+    "d0_src": "Example: FY2025 declared dividends per share, 10-K",
+    "growth": {
+      "bear": [
+        0.02,
+        0.02,
+        0.02,
+        0.02,
+        0.02
+      ],
+      "base": [
+        0.06,
+        0.06,
+        0.05,
+        0.05,
+        0.04
+      ],
+      "bull": [
+        0.08,
+        0.08,
+        0.07,
+        0.06,
+        0.05
+      ]
+    },
+    "growth_src": "Assumption: distributions grow with EPS at a stable ~70% total payout",
+    "terminal_growth": {
+      "bear": 0.015,
+      "base": 0.025,
+      "bull": 0.03
+    },
+    "terminal_growth_src": "Assumption: long-run nominal GDP-like growth",
+    "buyback_ps": 0.9,
+    "buyback_ps_src": "Example: FY2025 buybacks $190M / 210.5M shares; set to 0 for a dividends-only DDM"
+  },
+  "rim": {
+    "bv0": 31.5,
+    "bv0_src": "Example: shareholders' equity / diluted shares, balance sheet 9/30",
+    "roe": {
+      "bear": [
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1
+      ],
+      "base": [
+        0.125,
+        0.125,
+        0.125,
+        0.12,
+        0.12
+      ],
+      "bull": [
+        0.14,
+        0.14,
+        0.14,
+        0.135,
+        0.135
+      ]
+    },
+    "roe_src": "Assumption: base ROE near 3-year average 12.4%",
+    "payout": {
+      "bear": [
+        0.45,
+        0.45,
+        0.45,
+        0.45,
+        0.45
+      ],
+      "base": [
+        0.45,
+        0.45,
+        0.45,
+        0.45,
+        0.45
+      ],
+      "bull": [
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "payout_src": "Assumption: dividends + buybacks as % of EPS",
+    "terminal_growth": {
+      "bear": -0.02,
+      "base": 0.0,
+      "bull": 0.02
+    },
+    "terminal_growth_src": "Assumption: excess returns fade in bear, persist flat in base, grow slowly in bull"
+  },
+  "sotp": {
+    "segments": [
+      {
+        "name": "Industrial Services",
+        "metric_label": "FY26E EBITDA",
+        "metric": 620,
+        "metric_src": "Example: segment EBITDA guidance",
+        "multiples": {
+          "bear": 7.0,
+          "base": 8.5,
+          "bull": 10.0
+        },
+        "multiples_src": "Example: industrial services peers trade 7-10x NTM EBITDA",
+        "method": "EV/EBITDA, services peers"
+      },
+      {
+        "name": "Software",
+        "metric_label": "FY26E revenue",
+        "metric": 410,
+        "metric_src": "Example: segment revenue guidance",
+        "multiples": {
+          "bear": 3.0,
+          "base": 4.5,
+          "bull": 6.0
+        },
+        "multiples_src": "Example: vertical software peers trade 3-6x NTM revenue",
+        "method": "EV/Sales, software peers"
+      },
+      {
+        "name": "Real estate portfolio",
+        "metric_label": "direct EV",
+        "values": {
+          "bear": 700,
+          "base": 850,
+          "bull": 950
+        },
+        "values_src": "Example: appraised NAV range, annual report",
+        "method": "Appraised value"
+      },
+      {
+        "name": "Corporate costs (capitalised)",
+        "metric_label": "FY26E cost",
+        "metric": -85,
+        "metric_src": "Example: unallocated corporate costs",
+        "multiples": {
+          "bear": 8.5,
+          "base": 8.0,
+          "bull": 7.0
+        },
+        "multiples_src": "Assumption: capitalised at blended group multiple",
+        "method": "Negative EBITDA x multiple"
+      }
+    ],
+    "discount": {
+      "bear": 0.15,
+      "base": 0.1,
+      "bull": 0.0
+    },
+    "discount_src": "Assumption: conglomerate discount 0-15% (typical observed range 10-20%)"
+  },
+  "precedents": {
+    "metric_label": "LTM EBITDA",
+    "target_metric": 560,
+    "target_metric_src": "Example: group LTM EBITDA, Q3 earnings release",
+    "deals": [
+      {
+        "target": "Alpha Services",
+        "acquirer": "Strategic buyer A",
+        "date": "2025-06",
+        "ev": 4200,
+        "metric": 400,
+        "src": "Example: deal press release"
+      },
+      {
+        "target": "Beta Industrial",
+        "acquirer": "PE fund B",
+        "date": "2024-11",
+        "ev": 2900,
+        "metric": 310,
+        "src": "Example: merger proxy"
+      },
+      {
+        "target": "Gamma Group",
+        "acquirer": "Strategic buyer C",
+        "date": "2024-03",
+        "ev": 6100,
+        "metric": 520,
+        "src": "Example: 8-K"
+      },
+      {
+        "target": "Delta Holdings",
+        "acquirer": "PE fund D",
+        "date": "2023-09",
+        "ev": 1800,
+        "metric": 210,
+        "src": "Example: press release"
+      },
+      {
+        "target": "Epsilon Co",
+        "acquirer": "Strategic buyer E",
+        "date": "2021-08",
+        "ev": 5200,
+        "metric": 300,
+        "src": "Example: 2021 peak-cycle deal",
+        "include": 0,
+        "note": "Excluded: 2021 peak-cycle multiple"
+      }
+    ]
+  },
+  "external_values": {
+    "DCF (from dcf-model skill)": {
+      "bear": 33.0,
+      "base": 47.5,
+      "bull": 62.0,
+      "src": "Example: NWH_DCF_Model_2026-01-15.xlsx valuation summary"
+    }
+  },
+  "weights": {
+    "ddm": 1,
+    "rim": 1,
+    "sotp": 1,
+    "mult": 1,
+    "prec": 0.5,
+    "DCF (from dcf-model skill)": 1.5
+  },
+  "multiples": {
+    "rows": [
+      {
+        "name": "Forward P/E",
+        "basis": "equity",
+        "metric_label": "FY26E EPS",
+        "metric": 3.95,
+        "metric_src": "Example: consensus FY26E EPS",
+        "multiples": {
+          "bear": 11.0,
+          "base": 13.5,
+          "bull": 16.0
+        },
+        "multiples_src": "Example: peer forward P/E range 11-16x (median 13.5x)",
+        "note": "5 diversified industrial peers"
+      },
+      {
+        "name": "EV / EBITDA",
+        "basis": "ev",
+        "metric_label": "FY26E EBITDA",
+        "metric": 1030,
+        "metric_src": "Example: sum of segment EBITDA less corporate costs",
+        "multiples": {
+          "bear": 7.5,
+          "base": 9.0,
+          "bull": 10.5
+        },
+        "multiples_src": "Example: peer NTM EV/EBITDA 7.5-10.5x",
+        "note": "same peer set"
+      },
+      {
+        "name": "FCF yield (as 1/yield)",
+        "basis": "equity",
+        "metric_label": "FY26E FCF/share",
+        "metric": 3.4,
+        "metric_src": "Example: FY26E free cash flow per share",
+        "multiples": {
+          "bear": 12.5,
+          "base": 15.4,
+          "bull": 18.2
+        },
+        "multiples_src": "Assumption: 8% / 6.5% / 5.5% FCF yield",
+        "note": "multiple = 1 / target FCF yield"
+      }
+    ]
+  }
+}
