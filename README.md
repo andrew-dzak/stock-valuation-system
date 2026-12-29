@@ -99,3 +99,7 @@ Your own files (everything in the table above, plus models, logs and forecasts) 
 | No email arrives | Set `SEND_EMAIL=1`, connect Gmail in claude.ai, and look in `valuation_job/outbox/` and `logs/` |
 
 More detail on the calculations and the config fields: `valuation_job/README.md`.
+
+## License
+
+MIT, see `LICENSE`. The Excel recalculation script in `valuation_job/builders/recalc/` comes from Anthropic's xlsx skill and keeps its own Apache 2.0 license (`LICENSE.txt` in that folder).
