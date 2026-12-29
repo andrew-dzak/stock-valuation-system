@@ -21,6 +21,7 @@ This is a calculation tool, not investment advice. The values are only as good a
 Optional:
 - the `financial-analysis` plugin, for the automatic second opinions. In Claude Code:
   `/plugin marketplace add anthropics/financial-services-plugins`, then `/plugin install financial-analysis@claude-for-financial-services`
+  Without the plugin, add `"second_opinion_skip": true` to each stock in `valuation_job/watchlist.json` (or ask Claude to do it). Otherwise the daily job still tries a second opinion for every new stock.
 - the Gmail connector in your claude.ai settings, for summary emails and price alerts
 
 ## Install
