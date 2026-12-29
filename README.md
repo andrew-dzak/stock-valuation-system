@@ -26,7 +26,7 @@ Optional:
 ## Install
 
 ```bash
-git clone <address of this repository> stock-valuation-system
+git clone https://github.com/andrew-dzak/stock-valuation-system.git
 cd stock-valuation-system
 ./setup.sh you@example.com
 ```
