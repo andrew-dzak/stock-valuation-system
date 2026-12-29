@@ -41,6 +41,15 @@ def test_label_one_year_ahead():
     assert fc.place(rows, s, dt.date(2026, 11, 27)) == [1, 3]
 
 
+def test_finished_year_still_shown_gives_way_to_the_current_one():
+    """Just after annual results: the first row holds the finished year's sales beside the next year's profit per share."""
+    m = model((11900, 13300, 12200, 13500), dt.date(2026, 11, 27))
+    out, rows = go([row(end="2027-11-30", sales=13300e6, ago=11900e6, eps=7.0, eps30=6.0),
+                    row("+1y", "2028-11-30", 14700e6, 14000e6, eps=8.0, eps30=8.0)], m)
+    assert [(r["year_end"], r["sales"], r["eps"]) for r in rows] == [("2027-11-27", 14000e6, None), ("2028-11-27", 14700e6, 8.0)]
+    assert [(w["kind"], w["year_end"]) for w in out["warnings"]] == [("sales gap", "2027-11-27")] and not out["errors"]
+
+
 def test_january_year_end():
     rows = [row(end="2027-01-31", sales=7698, ago=7683), row("+1y", "2028-01-31", 7888, 7698)]
     assert fc.place(rows, [7683, 7650, 7688], dt.date(2027, 1, 30)) == [1, 2]

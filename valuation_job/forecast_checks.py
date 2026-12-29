@@ -173,6 +173,11 @@ def check(stock, rows, model, history, state, day, rate, scale=1.0):
     fxs = [1.0 if (r["currency"] or stock["currency"]) == stock["currency"] else rate(r["currency"], stock["currency"], model["fx"])
            for r in rows]
     pos = place([{**r, **{k: r[k] and r[k] * f for k in ("sales", "year_ago")}} for r, f in zip(rows, fxs)], ours_all, model["base_end"])
+    if len(rows) == 2 and None not in pos and pos[1] - pos[0] == 2 and rows[1]["year_ago"]:
+        # Just after annual results Yahoo's first row can keep the finished year's sales beside the next year's profit.
+        # The year in between is the current one; its sales forecast is the second row's "year ago" figure.
+        rows = [{**rows[0], "sales": rows[1]["year_ago"], **dict.fromkeys(("low", "high", "eps", "eps_n", "eps_30d"))}, rows[1]]
+        pos = [pos[0] + 1, pos[1]]
     for r, i, fx in zip(rows, pos, fxs):
         if i is None:
             continue
