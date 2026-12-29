@@ -80,6 +80,34 @@ To run it every weekday:
 
 Price alerts by email are separate cloud routines, one per stock. See `valuation_job/ALERTS.md`, or ask Claude to create one.
 
+## Optional: the dashboard on your phone (claude.ai + Google Drive)
+
+The normal dashboard is a page on your own computer. You can also have a private copy on claude.ai. After each run the job uploads the new figures to a folder in your Google Drive, and the page loads the newest file when you open it.
+
+1. Connect **Google Drive** in your claude.ai settings, under Connectors.
+2. Start `claude` in this folder and ask: *Create a folder "Stock alerts dashboard data" in my Google Drive and give me its id.* You can also make the folder yourself; the id is the last part of its web address.
+3. Put the id in `valuation_job/config.env`:
+   ```
+   DRIVE_FOLDER_ID=<the folder id>
+   ```
+4. Rebuild the dashboard with that setting loaded, and upload the first file:
+   ```bash
+   source .venv/bin/activate
+   cd valuation_job
+   set -a; . ./config.env; set +a
+   python3 dashboard/build_page.py
+   ./upload_dashboard.sh          # should end with: UPLOADED ...
+   ```
+5. Publish the page once. In the same `claude` session, ask:
+   > Publish `valuation_job/dashboard/out/stock_alerts_artifact.html` as a private artifact. It needs the Google Drive connector, read-only, with the tools `search_files` and `download_file_content`.
+6. Open the link. If the page asks for it, allow it to read Google Drive. The line above the figures should mention Google Drive.
+
+From then on the daily job uploads by itself; the page does not have to be published again unless its layout changes.
+
+- The page and the uploaded files contain your watchlist. Keep both private.
+- Every run adds one small file, and nothing is deleted. Clear out old files in the Drive folder now and then, but keep the newest.
+- To stop the uploads, empty `DRIVE_FOLDER_ID` in `config.env`.
+
 ## Updating
 
 ```bash
@@ -95,6 +123,7 @@ Your own files (everything in the table above, plus models, logs and forecasts) 
 | `soffice not found` | Install LibreOffice |
 | `No module named market_inputs` | Run `./setup.sh` |
 | `watchlist.json is missing or empty` | Add a stock first |
+| The claude.ai dashboard shows old figures | Read the status line on the page, then look for `UPLOAD FAILED` or `NO_DRIVE` in the newest `valuation_job/logs/daily_*.log` |
 | Yahoo errors | Yahoo's free data is unofficial and sometimes refuses. Try again later |
 | No email arrives | Set `SEND_EMAIL=1`, connect Gmail in claude.ai, and look in `valuation_job/outbox/` and `logs/` |
 
